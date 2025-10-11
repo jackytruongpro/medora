@@ -5,21 +5,49 @@
 {% block body %}
 <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4"> 
     <div class="w-full max-w-lg">
-        <div x-data="{ step: {% if remboursement is not null %}4{% else %}1{% endif %} }" class="space-y-6">
+        <div x-data="{ 
+            step: {% if remboursement is not null and app.request.get('modify') != '1' %}4{% else %}1{% endif %},
+            progress: function() { return (this.step / 3) * 100; }
+        }" 
+        x-init="
+            if ('{{ app.request.get('modify') }}' === '1') {
+                step = 1;
+                setTimeout(() => {
+                    if ('{{ app.request.get('medical_act_id') }}') {
+                        document.getElementById('medical-act').value = '{{ app.request.get('medical_act_id') }}';
+                    }
+                    if ('{{ app.request.get('consultation_amount') }}') {
+                        document.getElementById('consultation-amount').value = '{{ app.request.get('consultation_amount') }}';
+                    }
+                    if ('{{ app.request.get('situation_exonere') }}') {
+                        document.querySelector('input[name=\"situation_exonere\"][value=\"{{ app.request.get('situation_exonere') }}\"]').checked = true;
+                    }
+                }, 100);
+            }
+        "
+        class="space-y-6">
 
             <!-- Titre fixe -->
             <h1 class="text-3xl font-bold text-center text-gray-900 mb-8">
                 Simulateur de Remboursement
             </h1>
 
-            <!-- Step Indicators fixe (cachés quand on affiche les résultats) -->
-            <div class="flex justify-center mb-8 space-x-4" x-show="step < 4">
-                <template x-for="i in [1,2,3]">
-                    <div :class="step >= i ? 'bg-blue-600 text-white scale-110' : 'bg-gray-300 text-gray-600'" 
-                         class="w-12 h-12 flex items-center justify-center rounded-full text-sm font-semibold transition-all duration-300 shadow-lg">
-                        <span x-text="i"></span>
+            <!-- Progress Bar (cachée quand on affiche les résultats) -->
+            <div x-show="step < 4" class="mb-8">
+                <div class="flex justify-between text-sm font-medium text-gray-600 mb-2">
+                    <span :class="step >= 1 ? 'text-blue-600' : ''">Consultation</span>
+                    <span :class="step >= 2 ? 'text-blue-600' : ''">Montant</span>
+                    <span :class="step >= 3 ? 'text-blue-600' : ''">Situation</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-full rounded-full transition-all duration-500 ease-out" 
+                         :style="'width: ' + progress() + '%'">
                     </div>
-                </template>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Étape <span x-text="step"></span> sur 3</span>
+                    <span x-text="Math.round(progress()) + '%'"></span>
+                </div>
             </div>
 
             <form method="post" action="{{ path('medical_act_list') }}">
@@ -36,11 +64,14 @@
                         Type d'acte médical
                     </label>
                     <select id="medical-act" name="medical_act_id" 
-                            class="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-lg" 
+                            class="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-lg cursor-pointer" 
                             required>
                         <option value="">-- Sélectionnez un acte --</option>
                         {% for act in acts %}
-                            <option value="{{ act.id }}" {% if selectedAct is not null and act.id == selectedAct.id %}selected{% endif %}>{{ act.label }}</option>
+                            <option value="{{ act.id }}" 
+                                {% if (selectedAct is not null and act.id == selectedAct.id) or app.request.get('medical_act_id') == act.id %}selected{% endif %}>
+                                {{ act.label }}
+                            </option>
                         {% endfor %}
                     </select>
                 </div>
@@ -58,9 +89,9 @@
                     </label>
                     <input type="number" name="consultation_amount" id="consultation-amount" 
                            step="0.01" min="0" 
-                           class="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-lg text-center" 
+                           class="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-lg text-center cursor-pointer" 
                            placeholder="25,00" 
-                           value="{{ enteredAmount|default('') }}" 
+                           value="{{ enteredAmount|default(app.request.get('consultation_amount')) }}" 
                            required>
                 </div>
 
@@ -74,19 +105,27 @@
 
                     <div class="space-y-3">
                         <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition-all duration-200">
-                            <input type="radio" name="situation_exonere" value="none" checked class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5">
+                            <input type="radio" name="situation_exonere" value="none" 
+                                {% if app.request.get('situation_exonere') == 'none' or (app.request.get('situation_exonere') is null and app.request.method == 'GET') %}checked{% endif %} 
+                                class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5 cursor-pointer">
                             <span class="text-gray-700 font-medium">Aucune situation particulière</span>
                         </label>
                         <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition-all duration-200">
-                            <input type="radio" name="situation_exonere" value="under_18" class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5">
+                            <input type="radio" name="situation_exonere" value="under_18" 
+                                {% if app.request.get('situation_exonere') == 'under_18' %}checked{% endif %} 
+                                class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5 cursor-pointer">
                             <span class="text-gray-700 font-medium">Moins de 18 ans</span>
                         </label>
                         <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition-all duration-200">
-                            <input type="radio" name="situation_exonere" value="pregnant" class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5">
+                            <input type="radio" name="situation_exonere" value="pregnant" 
+                                {% if app.request.get('situation_exonere') == 'pregnant' %}checked{% endif %} 
+                                class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5 cursor-pointer">
                             <span class="text-gray-700 font-medium">Grossesse (6ème mois et plus)</span>
                         </label>
                         <label class="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition-all duration-200">
-                            <input type="radio" name="situation_exonere" value="css_ame" class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5">
+                            <input type="radio" name="situation_exonere" value="css_ame" 
+                                {% if app.request.get('situation_exonere') == 'css_ame' %}checked{% endif %} 
+                                class="text-blue-600 border-gray-300 focus:ring-blue-500 w-5 h-5 cursor-pointer">
                             <span class="text-gray-700 font-medium">Complémentaire santé solidaire ou AME</span>
                         </label>
                     </div>
@@ -100,7 +139,7 @@
                             x-show="step > 1" 
                             @click="step = step - 1"
                             x-transition
-                            class="text-blue-600 hover:text-blue-800 px-6 py-3 rounded-xl transition-colors duration-200 border border-blue-200 hover:border-blue-300 bg-blue-50 hover:bg-blue-100">
+                            class="text-blue-600 hover:text-blue-800 px-6 py-3 rounded-xl transition-colors duration-200 border border-blue-200 hover:border-blue-300 bg-blue-50 hover:bg-blue-100 cursor-pointer">
                         ← Retour
                     </button>
 
@@ -124,7 +163,7 @@
                                     step = step + 1;
                                 "
                                 x-transition
-                                class="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg">
+                                class="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg cursor-pointer">
                             Suivant →
                         </button>
 
@@ -132,8 +171,8 @@
                         <button type="submit" 
                                 x-show="step === 3"
                                 x-transition
-                                class="bg-gradient-to-r from-green-600 to-green-700 text-white py-3 px-8 rounded-xl font-semibold hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transform transition hover:scale-105 shadow-lg">
-                            🧮 Calculer
+                                class="bg-blue-600 text-white py-3 px-8 rounded-xl font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform transition hover:scale-105 shadow-lg cursor-pointer">
+                            Calculer
                         </button>
                     </div>
                 </div>
@@ -143,7 +182,7 @@
         </div>
 
         <!-- Résultats -->
-        {% if remboursement is not null %}
+        {% if remboursement is not null and app.request.get('modify') != '1' %}
             <div class="mt-8 space-y-4 animate-fade-in">
 
                 <!-- En-tête des résultats -->
@@ -153,7 +192,7 @@
                 </div>
 
                 <!-- Bloc 1: Détail du calcul de la Sécurité Sociale -->
-                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-sky-500 transform transition hover:scale-102">
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-sky-500 transform transition hover:scale-102 cursor-pointer">
                     <h3 class="text-lg font-semibold text-gray-800 mb-4">Détail du remboursement Sécu</h3>
                     <div class="space-y-3">
                         <!-- Remboursement brut -->
@@ -178,7 +217,7 @@
 
                 {% if depassement > 0 %}
                 <!-- Bloc 2: Dépassement d'honoraires -->
-                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-amber-500 transform transition hover:scale-102">
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-amber-500 transform transition hover:scale-102 cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-3">
                             <span class="text-gray-700 font-medium">Dépassement d'honoraires</span>
@@ -189,7 +228,7 @@
                 {% endif %}
 
                 <!-- Bloc 3: Reste à charge final -->
-                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-rose-500 transform transition hover:scale-102">
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-l-4 border-rose-500 transform transition hover:scale-102 cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-3">
                             <span class="text-gray-700 font-medium">Reste à votre charge</span>
@@ -203,13 +242,13 @@
                 <div class="flex justify-center space-x-4 mt-8 pt-6">
                     <!-- Bouton Modifier la simulation -->
                     <a href="{{ path('medical_act_list') }}?modify=1&medical_act_id={{ selectedAct.id }}&consultation_amount={{ enteredAmount }}&situation_exonere={{ app.request.get('situation_exonere')|default('none') }}"
-                       class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2">
+                       class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer">
                         <span>Modifier la simulation</span>
                     </a>
 
                     <!-- Bouton Nouvelle simulation -->
                     <a href="{{ path('medical_act_list') }}"
-                       class="bg-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-700 transition-colors duration-200 shadow-lg border-2 border-gray-600 hover:border-gray-700 inline-flex items-center space-x-2">
+                       class="bg-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-700 transition-colors duration-200 shadow-lg border-2 border-gray-600 hover:border-gray-700 inline-flex items-center space-x-2 cursor-pointer">
                         <span>Nouvelle simulation</span>
                     </a>
                 </div>
