@@ -7,11 +7,12 @@
     <div class="w-full max-w-lg pt-16">
 
     <!-- Titre Medora fixé en haut au centre -->
-        <a id="medora-home-link" href="{{ path('home') }}" aria-label="Retour à l'accueil"
-           data-initial-medical-act="{{ app.request.get('medical_act_id')|default('') }}"
-           data-initial-consultation-amount="{{ app.request.get('consultation_amount')|default('') }}"
-           data-initial-situation="{{ app.request.get('situation_exonere')|default('') }}"
-           class="fixed top-4 left-1/2 transform -translate-x-1/2 text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 z-50">
+          <a id="medora-home-link" href="{{ path('home') }}" aria-label="Retour à l'accueil"
+              data-initial-medical-act="{{ app.request.get('medical_act_id')|default('') }}"
+              data-initial-consultation-amount="{{ app.request.get('consultation_amount')|default('') }}"
+              data-initial-situation="{{ app.request.get('situation_exonere')|default('') }}"
+              data-initial-modify="{{ app.request.get('modify')|default('') }}"
+              class="fixed top-4 left-1/2 transform -translate-x-1/2 text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 z-50">
             Medora
         </a>
 
@@ -331,6 +332,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const initialAct = homeLink.dataset.initialMedicalAct || '';
     const initialAmount = homeLink.dataset.initialConsultationAmount || '';
     const initialSituation = homeLink.dataset.initialSituation || '';
+        const initialModify = homeLink.dataset.initialModify || '';
 
     homeLink.addEventListener('click', function (e) {
         // read current values
@@ -339,13 +341,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const sitEl = document.querySelector('input[name="situation_exonere"]:checked');
         const currentSituation = sitEl ? sitEl.value : '';
 
-        const changed = (currentAct !== initialAct) || (currentAmount !== initialAmount) || (currentSituation !== initialSituation);
-        if (changed) {
-            const ok = confirm('Vous avez des modifications en cours. Quitter la page fera perdre les changements. Continuer ?');
-            if (!ok) {
-                e.preventDefault();
+            const changed = (currentAct !== initialAct) || (currentAmount !== initialAmount) || (currentSituation !== initialSituation);
+            // If we are in modify mode, ask confirmation regardless (user likely wants to edit)
+            if (initialModify === '1' || changed) {
+                const ok = confirm('Vous avez des modifications en cours — quitter la page fera perdre les changements. Continuer ?');
+                if (!ok) {
+                    e.preventDefault();
+                }
             }
-        }
     });
 });
 </script>
