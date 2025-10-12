@@ -155,7 +155,7 @@
                             x-show="step > 1" 
                             @click="step = step - 1"
                             x-transition
-                            class="text-blue-600 hover:text-blue-800 px-6 py-3 rounded-xl transition-colors duration-200 border border-blue-200 hover:border-blue-300 bg-blue-50 hover:bg-blue-100 cursor-pointer">
+                class="text-blue-600 hover:text-blue-800 px-6 py-3 rounded-xl transition duration-200 border border-blue-200 hover:border-blue-300 bg-blue-50 hover:bg-blue-100 cursor-pointer transform hover:scale-105">
                         ← Retour
                     </button>
 
@@ -165,8 +165,8 @@
                     <!-- Bouton Suivant / Calculer -->
                     <div>
                         <!-- Bouton Suivant pour étapes 1..3 -->
-                        <button type="button" 
-                                x-show="step < 4"
+            <button type="button" 
+                x-show="step < 4"
                                 @click="
                                     if (step === 1 && !document.getElementById('medical-act').value) { alert('Veuillez sélectionner un acte médical'); return; }
                                     if (step === 2 && !document.getElementById('consultation-amount').value) { alert('Veuillez saisir un montant'); return; }
@@ -174,7 +174,7 @@
                                     step = step + 1;
                                 "
                                 x-transition
-                                class="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg cursor-pointer">
+                class="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition duration-200 shadow-lg cursor-pointer transform hover:scale-105">
                             <span x-text="step === 3 ? 'Voir le récap' : 'Suivant →'"></span>
                         </button>
 
@@ -256,13 +256,13 @@
                     <!-- Bouton Modifier la simulation -->
                           <a href="{{ path('medical_act_list') }}?modify=1&medical_act_id={{ selectedAct.id }}&consultation_amount={{ enteredAmount }}&situation_exonere={{ app.request.get('situation_exonere')|default('none') }}"
                               data-turbo="false"
-                              class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer">
+                                  class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
                         <span>Modifier la simulation</span>
                     </a>
 
                     <!-- Bouton Nouvelle simulation -->
                     <a href="{{ path('medical_act_list') }}"
-                       class="bg-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-700 transition-colors duration-200 shadow-lg border-2 border-gray-600 hover:border-gray-700 inline-flex items-center space-x-2 cursor-pointer">
+                              class="bg-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-700 transition duration-200 shadow-lg border-2 border-gray-600 hover:border-gray-700 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
                         <span>Nouvelle simulation</span>
                     </a>
                 </div>
