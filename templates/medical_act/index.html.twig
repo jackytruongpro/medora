@@ -256,13 +256,13 @@
                     <!-- Bouton Modifier la simulation -->
                           <a href="{{ path('medical_act_list') }}?modify=1&medical_act_id={{ selectedAct.id }}&consultation_amount={{ enteredAmount }}&situation_exonere={{ app.request.get('situation_exonere')|default('none') }}"
                               data-turbo="false"
-                                  class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
+                              class="text-blue-600 hover:text-blue-800 px-6 py-3 rounded-xl transition duration-200 border border-blue-200 hover:border-blue-300 bg-blue-50 hover:bg-blue-100 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
                         <span>Modifier la simulation</span>
                     </a>
 
                     <!-- Bouton Nouvelle simulation -->
                     <a href="{{ path('medical_act_list') }}"
-                              class="bg-gray-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-700 transition duration-200 shadow-lg border-2 border-gray-600 hover:border-gray-700 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
+                              class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer transform hover:scale-105">
                         <span>Nouvelle simulation</span>
                     </a>
                 </div>
