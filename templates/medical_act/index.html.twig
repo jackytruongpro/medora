@@ -7,7 +7,7 @@
     <div class="w-full max-w-lg">
         <div x-data="{ 
             step: {% if remboursement is not null and app.request.get('modify') != '1' %}4{% else %}1{% endif %},
-            progress: function() { return (this.step / 3) * 100; }
+            progress: function() { return (this.step / 4) * 100; }
         }" 
         x-init="
             if ('{{ app.request.get('modify') }}' === '1') {
@@ -33,11 +33,13 @@
             </h1>
 
             <!-- Progress Bar (cachée quand on affiche les résultats) -->
-            <div x-show="step < 4" class="mb-8">
+            {% if not (remboursement is not null and app.request.get('modify') != '1') %}
+            <div x-show="step < 5" class="mb-8">
                 <div class="flex justify-between text-sm font-medium text-gray-600 mb-2">
                     <span :class="step >= 1 ? 'text-blue-600' : ''">Consultation</span>
                     <span :class="step >= 2 ? 'text-blue-600' : ''">Montant</span>
                     <span :class="step >= 3 ? 'text-blue-600' : ''">Situation</span>
+                    <span :class="step >= 4 ? 'text-blue-600' : ''">Récap</span>
                 </div>
                 <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
                     <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-full rounded-full transition-all duration-500 ease-out" 
@@ -45,10 +47,11 @@
                     </div>
                 </div>
                 <div class="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>Étape <span x-text="step"></span> sur 3</span>
+                    <span>Étape <span x-text="step"></span> sur 4</span>
                     <span x-text="Math.round(progress()) + '%'"></span>
                 </div>
             </div>
+            {% endif %}
 
             <form method="post" action="{{ path('medical_act_list') }}">
 
@@ -131,8 +134,21 @@
                     </div>
                 </div>
 
+                <!-- Step 4: client-side recap -->
+                {% if not (remboursement is not null and app.request.get('modify') != '1') %}
+                <div x-show="step === 4" x-transition class="bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
+                    <h3 class="text-xl font-semibold text-gray-800 text-center mb-6">Récapitulatif</h3>
+                    <ul class="space-y-4 text-gray-700">
+                        <li><strong>Acte :</strong> <span id="recap-act">{% if selectedAct is not null %}{{ selectedAct.label }}{% else %}—{% endif %}</span></li>
+                        <li><strong>Montant :</strong> <span id="recap-amount">{% if enteredAmount is defined and enteredAmount is not null %}{{ enteredAmount|number_format(2, ',', ' ') }}{% else %}—{% endif %}</span> €</li>
+                        <li><strong>Situation :</strong> <span id="recap-situation">{% set s = app.request.get('situation_exonere')|default(null) %}{% if s %}{{ {'none':'Aucune situation particulière','under_18':'Moins de 18 ans','pregnant':'Grossesse','css_ame':'Complémentaire solidaire'}[s] }}{% else %}—{% endif %}</span></li>
+                    </ul>
+                </div>
+                {% endif %}
+
                 <!-- Navigation Buttons (cachés quand on affiche les résultats) -->
-                <div x-show="step < 4" class="flex justify-between items-center mt-8">
+                {% if not (remboursement is not null and app.request.get('modify') != '1') %}
+                <div x-show="step < 5" class="flex justify-between items-center mt-8">
 
                     <!-- Bouton Retour -->
                     <button type="button" 
@@ -148,28 +164,23 @@
 
                     <!-- Bouton Suivant / Calculer -->
                     <div>
-                        <!-- Bouton Suivant pour étapes 1 et 2 -->
+                        <!-- Bouton Suivant pour étapes 1..3 -->
                         <button type="button" 
-                                x-show="step < 3"
+                                x-show="step < 4"
                                 @click="
-                                    if (step === 1 && !document.getElementById('medical-act').value) {
-                                        alert('Veuillez sélectionner un acte médical');
-                                        return;
-                                    }
-                                    if (step === 2 && !document.getElementById('consultation-amount').value) {
-                                        alert('Veuillez saisir un montant');
-                                        return;
-                                    }
+                                    if (step === 1 && !document.getElementById('medical-act').value) { alert('Veuillez sélectionner un acte médical'); return; }
+                                    if (step === 2 && !document.getElementById('consultation-amount').value) { alert('Veuillez saisir un montant'); return; }
+                                    if (step === 3) { populateRecap(); step = 4; return; }
                                     step = step + 1;
                                 "
                                 x-transition
                                 class="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg cursor-pointer">
-                            Suivant →
+                            <span x-text="step === 3 ? 'Voir le récap' : 'Suivant →'"></span>
                         </button>
 
-                        <!-- Bouton Calculer pour étape 3 -->
+                        <!-- Bouton Calculer pour étape 4 -->
                         <button type="submit" 
-                                x-show="step === 3"
+                                x-show="step === 4"
                                 x-transition
                                 class="bg-blue-600 text-white py-3 px-8 rounded-xl font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform transition hover:scale-105 shadow-lg cursor-pointer">
                             Calculer
@@ -178,6 +189,8 @@
                 </div>
 
             </form>
+
+                {% endif %}
 
         </div>
 
@@ -241,8 +254,9 @@
                 <!-- Actions après résultats -->
                 <div class="flex justify-center space-x-4 mt-8 pt-6">
                     <!-- Bouton Modifier la simulation -->
-                    <a href="{{ path('medical_act_list') }}?modify=1&medical_act_id={{ selectedAct.id }}&consultation_amount={{ enteredAmount }}&situation_exonere={{ app.request.get('situation_exonere')|default('none') }}"
-                       class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer">
+                          <a href="{{ path('medical_act_list') }}?modify=1&medical_act_id={{ selectedAct.id }}&consultation_amount={{ enteredAmount }}&situation_exonere={{ app.request.get('situation_exonere')|default('none') }}"
+                              data-turbo="false"
+                              class="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors duration-200 shadow-lg border-2 border-blue-600 hover:border-blue-700 inline-flex items-center space-x-2 cursor-pointer">
                         <span>Modifier la simulation</span>
                     </a>
 
@@ -274,5 +288,21 @@
     transform: scale(1.02);
 }
 </style>
+
+<script>
+function populateRecap() {
+    const act = document.getElementById('medical-act');
+    const actLabel = act && act.selectedOptions && act.selectedOptions[0] ? act.selectedOptions[0].text : '—';
+    const amt = document.getElementById('consultation-amount');
+    const amtVal = amt && amt.value ? parseFloat(amt.value).toFixed(2).replace('.', ',') : '—';
+    const sit = document.querySelector('input[name="situation_exonere"]:checked');
+    const mapping = { 'none':'Aucune situation particulière', 'under_18':'Moins de 18 ans', 'pregnant':'Grossesse', 'css_ame':'Complémentaire solidaire' };
+    const sitLabel = sit ? (mapping[sit.value] || sit.value) : '—';
+
+    const elAct = document.getElementById('recap-act'); if (elAct) elAct.textContent = actLabel;
+    const elAmt = document.getElementById('recap-amount'); if (elAmt) elAmt.textContent = amtVal;
+    const elSit = document.getElementById('recap-situation'); if (elSit) elSit.textContent = sitLabel;
+}
+</script>
 
 {% endblock %}
