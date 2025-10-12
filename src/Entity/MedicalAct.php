@@ -25,56 +25,71 @@ class MedicalAct
     #[ORM\Column]
     private ?float $reimbursementRate = null;
 
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
+    #[ORM\ManyToOne(targetEntity: Category::class, inversedBy: 'medicalActs')]
+    #[ORM\JoinColumn(nullable: true, onDelete: "SET NULL")]
+    private ?Category $category = null;
 
-    public function getLabel(): ?string
-    {
-        return $this->label;
-    }
+    #[ORM\ManyToOne(targetEntity: Subcategory::class, inversedBy: 'medicalActs')]
+    #[ORM\JoinColumn(nullable: true, onDelete: "SET NULL")]
+    private ?Subcategory $subcategory = null;
+
+    public function getId(): ?int { return $this->id; }
+
+    public function getLabel(): ?string { return $this->label; }
 
     public function setLabel(string $label): static
     {
         $this->label = $label;
-
         return $this;
     }
 
-    public function getCode(): ?string
-    {
-        return $this->code;
-    }
+    public function getCode(): ?string { return $this->code; }
 
     public function setCode(string $code): static
     {
         $this->code = $code;
-
         return $this;
     }
 
-    public function getReimbursementBase(): ?float
-    {
-        return $this->reimbursementBase;
-    }
+    public function getReimbursementBase(): ?float { return $this->reimbursementBase; }
 
-    public function setReimbursementBase(float $reimbursementBase): static
+    public function setReimbursementBase(float $value): static
     {
-        $this->reimbursementBase = $reimbursementBase;
-
+        $this->reimbursementBase = $value;
         return $this;
     }
 
-    public function getReimbursementRate(): ?float
+    public function getReimbursementRate(): ?float { return $this->reimbursementRate; }
+
+    public function setReimbursementRate(float $value): static
     {
-        return $this->reimbursementRate;
+        $this->reimbursementRate = $value;
+        return $this;
     }
 
-    public function setReimbursementRate(float $reimbursementRate): static
-    {
-        $this->reimbursementRate = $reimbursementRate;
+    public function getCategory(): ?Category { return $this->category; }
 
+    public function setCategory(?Category $category): static
+    {
+        $this->category = $category;
         return $this;
+    }
+
+    public function getSubcategory(): ?Subcategory { return $this->subcategory; }
+
+    public function setSubcategory(?Subcategory $subcategory): static
+    {
+        $this->subcategory = $subcategory;
+        return $this;
+    }
+
+    public function getCategoryId(): ?int
+    {
+        return $this->category?->getId();
+    }
+
+    public function getSubcategoryId(): ?int
+    {
+        return $this->subcategory?->getId();
     }
 }
